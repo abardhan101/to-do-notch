@@ -1,0 +1,186 @@
+:root {
+  font-family: "Inter Variable", "Segoe UI", sans-serif;
+  background: transparent;
+  color: rgb(255 255 255 / 80%);
+  color-scheme: dark;
+}
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.notch {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 7px;
+  margin-inline: auto;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.panel {
+  position: absolute;
+  inset: 24px 10px 10px;
+  min-height: 89px;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.shape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}
+
+.count {
+  color: #5cce3f;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.count.muted {
+  color: rgb(255 255 255 / 50%);
+}
+
+.divider {
+  position: absolute;
+  left: -0.5px;
+  top: 9.5px;
+}
+
+.task-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 20px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.task-list:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 17px;
+  font-weight: 500;
+}
+
+.task + .task {
+  margin-top: 10px;
+}
+
+.task-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-title.editor {
+  color: white;
+  text-decoration: none;
+}
+
+.task.completed button.task-title {
+  color: rgb(255 255 255 / 50%);
+  text-decoration: line-through;
+}
+
+.task-title:focus-visible,
+.icon:focus-visible,
+.editor:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+.empty-message {
+  position: absolute;
+  top: 25px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: rgb(255 255 255 / 50%);
+  font-weight: 500;
+  text-align: center;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: white;
+  font: inherit;
+  font-weight: 450;
+  line-height: 16px;
+}
+
+.add input::placeholder {
+  color: rgb(255 255 255 / 50%);
+}
+
+.add input:focus {
+  outline: none;
+}
+
+.icon {
+  display: grid;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.icon:not(:disabled),
+button.task-title {
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
