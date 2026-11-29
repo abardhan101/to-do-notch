@@ -1,0 +1,59 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validate release version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ' }
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
+      - name: Build Windows executable
+        run: |
+          rustup update stable --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain setup failed' }
+          cargo +stable build --locked --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
+      - name: Prepare download
+        run: |
+          Copy-Item src-tauri/target/release/todo-notch.exe release/To-Do-Notch.exe
+          $hash = (Get-FileHash release/To-Do-Notch.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  To-Do-Notch.exe" | Set-Content release/To-Do-Notch.exe.sha256 -Encoding ascii
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:GITHUB_REF_NAME --verify-tag --draft --title "To-Do Notch $env:GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+            if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          }
+          gh release upload $env:GITHUB_REF_NAME release/To-Do-Notch.exe release/To-Do-Notch.exe.sha256 --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
+          gh release edit $env:GITHUB_REF_NAME --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

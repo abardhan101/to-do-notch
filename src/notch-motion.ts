@@ -6,6 +6,10 @@ import collapsedShape from "../design-reference/assets/notch-collapsed.svg";
 import emptyShape from "../design-reference/assets/notch-empty.svg";
 import expandedShape from "../design-reference/assets/notch-expanded.svg";
 import addedShape from "../design-reference/assets/notch-task-added.svg";
+import musicShape from "../design-reference/assets/music/notch-expanded.svg";
+import musicSvg from "../design-reference/assets/music/notch-expanded.svg?raw";
+import weatherShape from "../design-reference/assets/weather/notch-expanded.svg";
+import weatherSvg from "../design-reference/assets/weather/notch-expanded.svg?raw";
 import collapsedSvg from "../design-reference/assets/notch-collapsed.svg?raw";
 import emptySvg from "../design-reference/assets/notch-empty.svg?raw";
 import expandedSvg from "../design-reference/assets/notch-expanded.svg?raw";
@@ -61,6 +65,8 @@ const savedShapes = new Map([
   [123, { asset: emptyShape, path: pathFrom(emptySvg) }],
   [150, { asset: expandedShape, path: pathFrom(expandedSvg) }],
   [177, { asset: addedShape, path: pathFrom(addedSvg) }],
+  [180, { asset: musicShape, path: pathFrom(musicSvg) }],
+  [224, { asset: weatherShape, path: pathFrom(weatherSvg) }],
 ]);
 
 export const shapeAssets = [...savedShapes.values()].map(({ asset }) => asset);

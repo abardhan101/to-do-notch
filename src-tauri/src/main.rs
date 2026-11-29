@@ -10,6 +10,15 @@ mod desktop;
 mod tasks;
 
 #[cfg(windows)]
+mod media;
+
+#[cfg(windows)]
+mod volume;
+
+#[cfg(windows)]
+mod weather;
+
+#[cfg(windows)]
 fn main() {
     notch::run();
 }

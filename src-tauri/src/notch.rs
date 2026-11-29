@@ -17,7 +17,7 @@ use windows_sys::Win32::{
 };
 
 use crate::{
-    desktop,
+    desktop, media, volume, weather,
     tasks::{self, TaskStore},
 };
 
@@ -365,9 +365,17 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_notch,
             tasks::load_tasks,
-            tasks::change_task
+            tasks::change_task,
+            media::load_media,
+            media::control_media,
+            volume::get_volume,
+            volume::set_volume,
+            weather::detect_device_location,
+            weather::search_locations,
+            weather::get_weather
         ])
         .setup(|app| {
+            app.manage(media::MediaService::start(app.handle().clone()));
             app.manage(TaskStore::new(
                 app.path().app_local_data_dir()?.join("tasks.json"),
             ));

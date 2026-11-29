@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/inter/wght-italic.css";
 import divider from "../design-reference/assets/divider.svg";
 import taskCompleted from "../design-reference/assets/task-completed.svg";
 import taskOpen from "../design-reference/assets/task-open.svg";
@@ -10,6 +11,16 @@ import deleteIcon from "../design-reference/assets/delete.svg";
 import returnIdle from "../design-reference/assets/return-idle.svg";
 import returnActive from "../design-reference/assets/return-active.svg";
 import { shapeAssets, useNotchMotion } from "./notch-motion";
+import chevronLeft from "../design-reference/assets/music/chevron-left.svg";
+import chevronRight from "../design-reference/assets/music/chevron-right.svg";
+import { useMedia } from "./media";
+import { useVolume } from "./volume";
+import { CollapsedMusic, MusicPanel, musicAssets } from "./music";
+import { useLocalClock } from "./date-time";
+import { CollapsedDateTime, DateTimePanel } from "./date-time-view";
+import { useLocationWeather } from "./weather";
+import { CollapsedWeather, LocationPicker, WeatherPanel } from "./weather-view";
+import { weatherAssets } from "./weather-icons";
 import "./style.css";
 
 type Task = { id: string; title: string; completed: boolean; createdAt: number };
@@ -19,12 +30,21 @@ type TaskAction =
   | { type: "rename"; id: string; title: string }
   | { type: "toggle" | "delete"; id: string };
 
-const assets = [...shapeAssets, divider, taskCompleted, taskOpen, deleteIcon, returnIdle, returnActive];
+const assets = [...shapeAssets, divider, taskCompleted, taskOpen, deleteIcon, returnIdle, returnActive, chevronLeft, chevronRight, ...musicAssets, ...weatherAssets];
+const screens = ["tasks", "music", "date-time", "weather"] as const;
+type Screen = typeof screens[number];
+const screenLabels: Record<Screen, string> = { tasks: "Tasks", music: "Music", "date-time": "Time & Date", weather: "Weather" };
+const adjacentScreen = (screen: Screen, direction: number): Screen => screens[(screens.indexOf(screen) + direction + screens.length) % screens.length];
 
 function Notch() {
+  const [screen, setScreen] = useState<Screen>("tasks");
+  const now = useLocalClock();
+  const media = useMedia();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [ready, setReady] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const volume = useVolume(screen === "music" && expanded);
+  const locationWeather = useLocationWeather(screen === "date-time" || screen === "weather");
   const [draft, setDraft] = useState("");
   const [edit, setEdit] = useState<Edit | null>(null);
   const [error, setError] = useState("");
@@ -36,7 +56,8 @@ function Notch() {
   const savingEdit = useRef(false);
 
   const completed = tasks.filter((task) => task.completed).length;
-  const naturalHeight = 96 + 27 * Math.max(1, tasks.length);
+  const naturalHeight = screen === "tasks" ? 96 + 27 * Math.max(1, tasks.length)
+    : (screen === "date-time" || screen === "weather") && locationWeather.editing ? 320 : screen === "weather" ? 224 : 180;
   const frame = useNotchMotion(ready, expanded, expanded ? Math.min(400, naturalHeight) : 30, (cause) => {
     setError("Couldn’t resize the notch");
     console.error(cause);
@@ -104,7 +125,8 @@ function Notch() {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       const active = document.activeElement;
-      if (!next && active instanceof HTMLInputElement && surface.current?.contains(active)) return;
+      if (!next && active instanceof HTMLInputElement && surface.current?.contains(active)
+        && (active.type === "text" || active.matches(":active"))) return;
       setExpanded(next);
     }, next ? (frame.progress > 0 ? 0 : 120) : 150);
   }
@@ -113,6 +135,19 @@ function Notch() {
     if (pointerInside.current) return;
     pointerInside.current = true;
     schedule(true);
+  }
+
+  function switchScreen(direction: number) {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement) focused.blur();
+    window.clearTimeout(timer.current);
+    setScreen(current => adjacentScreen(current, direction));
+  }
+
+  function toggleVolume() {
+    window.clearTimeout(timer.current);
+    setExpanded(true);
+    volume.toggle();
   }
 
   function changeTask(action: TaskAction) {
@@ -176,15 +211,27 @@ function Notch() {
         </svg>
       )}
       <header style={{ marginInline: 20 - 10 * frame.progress, fontSize: 13 + frame.progress, lineHeight: `${16 + frame.progress}px` }}>
-        <span>Tasks</span>
-        <span className={tasks.length ? "count" : "count muted"} title={error || undefined}>
-          {completed}/{tasks.length}
-        </span>
+        {screen === "music" && frame.progress < 0.46 ? <CollapsedMusic media={media.media} volume={volume} onVolumeToggle={toggleVolume} />
+          : screen === "date-time" && frame.progress < 0.46 ? <CollapsedDateTime now={now} state={locationWeather} />
+          : screen === "weather" && frame.progress < 0.46 ? <CollapsedWeather state={locationWeather} /> : <>
+          <div className="header-start">
+            {frame.progress > 0.46 && <button className="nav-arrow" type="button" aria-label={`Previous screen: ${screenLabels[adjacentScreen(screen, -1)]}`} onClick={() => switchScreen(-1)} disabled={!expanded}><img src={chevronLeft} alt="" /></button>}
+            <span>{screenLabels[screen]}</span>
+          </div>
+          <div className="header-end">
+            {screen === "tasks" && <span className={tasks.length ? "count" : "count muted"} title={error || undefined}>{completed}/{tasks.length}</span>}
+            {frame.progress > 0.46 && <button className="nav-arrow" type="button" aria-label={`Next screen: ${screenLabels[adjacentScreen(screen, 1)]}`} onClick={() => switchScreen(1)} disabled={!expanded}><img src={chevronRight} alt="" /></button>}
+          </div>
+        </>}
       </header>
       <span className="sr-only" role="status">{error}</span>
       {(expanded || frame.progress > 0) && (
         <div className="panel" style={{ opacity: panelOpacity }} inert={!expanded || panelOpacity < 0.85}>
           <img className="divider" src={divider} alt="" />
+          {screen === "music" ? <MusicPanel {...media} volume={volume} onVolumeToggle={toggleVolume} />
+            : (screen === "date-time" || screen === "weather") && locationWeather.editing ? <LocationPicker state={locationWeather} />
+            : screen === "date-time" ? <DateTimePanel now={now} state={locationWeather} />
+            : screen === "weather" ? <WeatherPanel state={locationWeather} /> : <>
           {tasks.length ? (
             <div className="task-list" role="list" tabIndex={naturalHeight > 400 ? 0 : undefined} aria-label="Task list">
               {tasks.map((task) => (
@@ -256,6 +303,7 @@ function Notch() {
               <img src={draft.trim() ? returnActive : returnIdle} alt="" />
             </button>
           </form>
+          </>}
         </div>
       )}
     </main>
